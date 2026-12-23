@@ -1,7 +1,7 @@
 # Local Development
 
 How to run the NomadRules pipeline on your machine. Production runs in AKS against
-Azure Postgres + Key Vault (see `openspec/changes/aks-secure-platform-deployment`);
+Azure Postgres + Key Vault (see `openspec/changes/archive/2026-07-05-aks-secure-platform-deployment`);
 locally you run one Postgres container and the services as plain processes.
 
 The pipeline: **crawler → (queue) → ingest → `law_changes` → summarizer → email-delivery**,
@@ -142,5 +142,5 @@ Without it, the API boots with dummy values and only the anonymous register endp
 
 - **Secrets are env vars locally, Key Vault in AKS.** Never commit real keys; the compose file and
   appsettings carry only local placeholders.
-- Messaging is Azure Service Bus (prod) / local-file queue (dev) behind a transport seam (see CLAUDE.md) — **not** RabbitMQ, despite older
+- Messaging is Azure Service Bus (prod) / local-file queue (dev) behind a transport seam (see [messaging](messaging.md)) — **not** RabbitMQ, despite older
   references. There is no local broker to run.
