@@ -12,22 +12,21 @@ Moved from `CLAUDE.md`. These are the v0.1 positions, in their original words. W
 
 Set by the owner on 2026-12-23. Replaces principles 3 and 5 below.
 
-- **Rule: a service explicitly owns its database.** That ownership is what defines the service boundary. Other services
-  get the data through the owner's API or events, not its tables.
-- **Goal: services talk through events.** This is the default, not an absolute. An exception is fine when it fits
+- **Rule: each database is explicitly owned by one service boundary.** A boundary can hold more than one service, and
+  those services can share its tables. Anything outside gets the data through the boundary's API or events.
+- **Goal: boundaries talk through events.** This is the default, not an absolute. An exception is fine when it fits
   better; record it here with the reason.
 
-Where the code stands: four services share one Postgres database, and one queue exists (crawler to ingest).
+Where the code stands: one Postgres database holds every table, and one queue exists (crawler to ingest).
 
-| Table | Written by | Also read by |
-|---|---|---|
-| `subscribers` | API | email delivery |
-| `law_changes` | ingest (inserts), summarizer (updates) | API, email delivery |
-| `summarizer_costs` | summarizer | none |
-| `notifications`, `renewal_alerts` | email delivery | none |
+| Boundary | Services that write | Tables | Read from outside by |
+|---|---|---|---|
+| Law changes | ingest, summarizer | `law_changes`, `summarizer_costs` | API, email delivery (`law_changes`) |
+| Subscribers | API | `subscribers` | email delivery |
+| Delivery | email delivery | `notifications`, `renewal_alerts` | none |
 
-The gaps are the shared database, the two writers of `law_changes`, and the reads across services. No exceptions are
-recorded yet.
+The boundaries are drawn from which services write each table today. The gaps are the single shared database and the
+reads from outside a boundary. No exceptions are recorded yet.
 
 ## Core Architecture Principles
 
