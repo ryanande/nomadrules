@@ -2,20 +2,40 @@
 
 Moved from `CLAUDE.md`. These are the v0.1 positions, in their original words. Where the code has moved on:
 
-- Services share one Postgres database: `law_changes` is used by the API, ingest, the summarizer and email delivery.
-  Principles 3 and 5 below describe a goal, not the code.
+- Principles 3 and 5 below are replaced by [Service boundaries](#service-boundaries).
 - South Dakota is supported alongside Texas
   ([design](superpowers/specs/2026-10-17-second-state-south-dakota-design.md)).
 - The .NET services do not use Flint.
 - Deployment is CI-driven `helm upgrade`; Argo CD is deferred.
 
+## Service boundaries
+
+Set by the owner on 2026-12-23. Replaces principles 3 and 5 below.
+
+- **Rule: a service explicitly owns its database.** That ownership is what defines the service boundary. Other services
+  get the data through the owner's API or events, not its tables.
+- **Goal: services talk through events.** This is the default, not an absolute. An exception is fine when it fits
+  better; record it here with the reason.
+
+Where the code stands: four services share one Postgres database, and one queue exists (crawler to ingest).
+
+| Table | Written by | Also read by |
+|---|---|---|
+| `subscribers` | API | email delivery |
+| `law_changes` | ingest (inserts), summarizer (updates) | API, email delivery |
+| `summarizer_costs` | summarizer | none |
+| `notifications`, `renewal_alerts` | email delivery | none |
+
+The gaps are the shared database, the two writers of `law_changes`, and the reads across services. No exceptions are
+recorded yet.
+
 ## Core Architecture Principles
 
 1. **Business needs first** — Revenue model (renewal alerts) shapes technical decisions (event-driven, not time-triggered)
 2. **Choreography over orchestration** — Services emit events through a message transport (Azure Service Bus in prod, behind a seam); no central saga coordinator
-3. **Async over sync** — All inter-service communication is event-driven
+3. *(Replaced)* **Async over sync** — All inter-service communication is event-driven
 4. **Consumer-driven contracts** — Each service defines what events it produces/consumes; versioned in code
-5. **Autonomous services** — Services own their database schema; no shared tables across services
+5. *(Replaced)* **Autonomous services** — Services own their database schema; no shared tables across services
 6. **Vertical slices** — API organized by domain concept (SubscriberRegistration, LawChangeFeed, RenewalAlerts), not technical layers
 7. **Observable services** — All services emit logs, metrics, traces; central observability stack (Prometheus, Grafana, Jaeger)
 8. **Pragmatism over dogmatism** — SQLite for v0.1 (not Cosmos), simple queue table (not NServiceBus); superseded by Azure Database for PostgreSQL Flexible Server once every service moved into AKS (see `openspec/changes/archive/2026-07-05-aks-secure-platform-deployment/`). Auth was magic links for v0.1; superseded by Azure Entra External ID (CIAM) for subscribers + Entra ID RBAC for team/admin access, both provisioned via Terraform (see `openspec/changes/azure-entra-auth-iac/`)

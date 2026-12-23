@@ -10,7 +10,9 @@
 - **Hard rules:**
   - Scope is insurance only, for Texas and South Dakota. Widening it is a product decision.
   - Messaging goes through the transport seam (`IMessagePublisher`, `IMessageSource`); an unknown `TRANSPORT` fails fast. Settle a message only after its database row is durable, or changes are lost.
-  - Services share one Postgres database, and several read `law_changes`: check every service in `src/` before changing a table. Schema changes are new numbered scripts in `src/db-migrations/`; never rename one that has run.
+  - Each database has one owning service; the others get its data through that service's API or events. The code isn't there yet: four services share one Postgres database. Don't add new cross-service table access, and check every service in `src/` before changing a table ([who uses what](docs/decisions.md#service-boundaries)).
+  - Between services, prefer events. Exceptions are fine with a reason, recorded in [decisions](docs/decisions.md#service-boundaries).
+  - Schema changes are new numbered scripts in `src/db-migrations/`; never rename one that has run.
   - Real keys never go in git: environment variables locally, Key Vault in AKS.
 - **Read first when:** working on the queue or adding a transport: [messaging](docs/messaging.md); questioning scope, stack or a past choice: [decisions](docs/decisions.md); changing Azure: [infra/terraform/README.md](infra/terraform/README.md).
 - **Docs:** `docs/`, `openspec/`. `README.md`, `.claude/ARCHITECTURE.md`, `AGENTS.md` and `docs/01` to `06` describe the original plan and are partly out of date: where they disagree with the code, trust the code.
